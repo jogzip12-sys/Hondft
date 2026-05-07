@@ -1,0 +1,542 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aprenda a Fala Direito - Léo da Hornet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+        :root { 
+            --bg-image: url('https://wallpapercave.com/wp/wp4050212.jpg'); 
+            --primary-color: #b8860b;
+        }
+
+        body { 
+            background-color: #000; 
+            color: white; 
+            font-family: 'Inter', sans-serif; 
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-image: linear-gradient(rgba(0,0,0,0.85), rgba(0,0,0,0.95)), var(--bg-image);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .glass { 
+            background: rgba(8, 8, 8, 0.98); 
+            backdrop-filter: blur(40px);
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+        }
+
+        .btn-gold { 
+            background: linear-gradient(135deg, var(--primary-color) 0%, #444 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .text-primary { color: var(--primary-color); }
+        .border-primary { border-color: var(--primary-color); }
+
+        .input-dark {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .input-dark:focus { border-color: var(--primary-color); outline: none; }
+
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #333;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px; width: 16px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="w-full max-w-md glass rounded-[3rem] min-h-[780px] max-h-[95vh] flex flex-col relative shadow-2xl overflow-hidden border border-white/10">
+        <!-- Render Core -->
+    </div>
+
+    <script>
+        const USERS_DB = 'fala_users_master_v8';
+        const CONFIG_DB = 'fala_config_master_v8';
+
+        const getDB = () => JSON.parse(localStorage.getItem(USERS_DB)) || [];
+        const saveDB = (data) => localStorage.setItem(USERS_DB, JSON.stringify(data));
+
+        const getConfig = () => {
+            const saved = localStorage.getItem(CONFIG_DB);
+            return saved ? JSON.parse(saved) : {
+                loginTitle: "LÉO DA HORNET",
+                labelUser: "Usuário",
+                labelPass: "Senha",
+                labelAccess: "Entrar",
+                appTitle: "FALA DIREITO",
+                bgUrl: 'https://wallpapercave.com/wp/wp4050212.jpg',
+                ytUrl: 'https://youtube.com/@LeoDaHornet',
+                ttUrl: 'https://tiktok.com/@leodahornet',
+                primaryColor: '#b8860b',
+                isOffline: false,
+                actors: ["Thomas Shelby", "Tony Stark", "Toretto", "Batman"],
+                targets: ["Sua Irmã", "Seu Pai/Mãe", "O Patrão", "A Paquera"],
+                welcomeMsg: "Deseja falar com quem?"
+            };
+        };
+
+        const AVATAR_LIST = [
+            "https://api.dicebear.com/7.x/bottts/svg?seed=1",
+            "https://api.dicebear.com/7.x/bottts/svg?seed=2",
+            "https://api.dicebear.com/7.x/bottts/svg?seed=3",
+            "https://api.dicebear.com/7.x/bottts/svg?seed=Leo",
+            "https://api.dicebear.com/7.x/avataaars/svg?seed=Shelby"
+        ];
+
+        let config = getConfig();
+        let state = {
+            step: 'login',
+            user: null,
+            target: '',
+            style: config.actors[0],
+            goal: '',
+            result: null
+        };
+
+        const apiKey = ""; 
+
+        function render() {
+            if (config.isOffline && (!state.user || state.user.role !== 'owner')) {
+                renderOffline();
+                return;
+            }
+
+            document.documentElement.style.setProperty('--bg-image', `url('${config.bgUrl}')`);
+            document.documentElement.style.setProperty('--primary-color', config.primaryColor);
+            
+            const root = document.getElementById('app');
+            let html = '';
+
+            if (state.step !== 'login' && state.step !== 'signup') {
+                html += `
+                <header class="p-6 border-b border-white/5 flex items-center justify-between">
+                    <button onclick="goBack()" class="p-2 bg-white/5 rounded-xl"><i data-lucide="chevron-left" class="w-5 h-5 text-primary"></i></button>
+                    <h1 class="text-[11px] font-black tracking-[0.3em] text-primary uppercase">${config.appTitle}</h1>
+                    <div class="flex gap-2">
+                        ${state.user?.role === 'owner' ? `<button onclick="state.step='admin'; render();" class="p-2 text-primary hover:scale-110 transition-transform"><i data-lucide="shield-check" class="w-5 h-5"></i></button>` : ''}
+                        <button onclick="state.step='userProfile'; render();" class="w-10 h-10 rounded-xl overflow-hidden border border-primary/30 active:scale-95 transition-transform">
+                            <img src="${state.user?.photo || AVATAR_LIST[0]}" class="w-full h-full object-cover">
+                        </button>
+                    </div>
+                </header>`;
+            }
+
+            // --- LOGIN ---
+            if (state.step === 'login') {
+                html += `
+                <div class="p-10 flex-1 flex flex-col justify-center fade-in text-center">
+                    <h2 class="text-5xl font-black italic tracking-tighter text-white uppercase mb-2">${config.loginTitle}</h2>
+                    <div class="h-1 w-20 bg-primary mx-auto mb-12 rounded-full"></div>
+                    <div class="space-y-4">
+                        <input id="l_user" type="text" placeholder="${config.labelUser}" class="w-full input-dark p-5 rounded-2xl text-sm">
+                        <input id="l_pass" type="password" placeholder="${config.labelPass}" class="w-full input-dark p-5 rounded-2xl text-sm">
+                        <button onclick="handleLogin()" class="w-full btn-gold py-5 rounded-2xl font-black text-xs uppercase tracking-widest">${config.labelAccess}</button>
+                        <button onclick="state.step='signup'; render()" class="w-full text-zinc-600 text-[10px] font-bold uppercase mt-6 hover:text-white transition-colors">CRIAR CONTA</button>
+                    </div>
+                </div>`;
+            }
+
+            // --- CADASTRO ---
+            else if (state.step === 'signup') {
+                html += `
+                <div class="p-10 flex-1 flex flex-col justify-center fade-in text-center">
+                    <h2 class="text-3xl font-black italic text-white uppercase mb-8">NOVO CADASTRO</h2>
+                    <div class="space-y-4 text-left">
+                        <input id="s_user" type="text" placeholder="Como quer ser chamado?" class="w-full input-dark p-5 rounded-2xl text-sm">
+                        <input id="s_pass" type="password" placeholder="Sua senha secreta" class="w-full input-dark p-5 rounded-2xl text-sm">
+                        <button onclick="handleSignup()" class="w-full btn-gold py-5 rounded-2xl font-black text-xs uppercase tracking-widest mt-4">FINALIZAR ACESSO</button>
+                        <button onclick="state.step='login'; render()" class="w-full text-zinc-600 text-[10px] font-bold uppercase mt-4 text-center">JÁ TENHO CONTA</button>
+                    </div>
+                </div>`;
+            }
+
+            // --- MENU ---
+            else if (state.step === 'menu') {
+                html += `
+                <div class="p-8 space-y-6 fade-in flex-1 overflow-y-auto">
+                    <div class="p-6 bg-black/60 rounded-[2.5rem] border border-white/5 flex flex-col items-center gap-4 text-center cursor-pointer hover:bg-black/80 transition-all" onclick="state.step='viewOwner'; render();">
+                        <div class="w-20 h-20 rounded-full border-4 border-primary overflow-hidden shadow-[0_0_15px_var(--primary-color)]">
+                            <img src="${AVATAR_LIST[3]}" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <p class="text-[9px] font-black text-primary uppercase italic tracking-widest">Léo da Hornet</p>
+                            <h3 class="text-lg font-black uppercase text-white">O Mestre</h3>
+                        </div>
+                    </div>
+
+                    <button onclick="state.step='ranking'; render();" class="w-full p-4 bg-primary/20 border border-primary/30 rounded-2xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                        <i data-lucide="award" class="w-5 h-5 text-primary"></i>
+                        <span class="text-xs font-black uppercase tracking-widest">Ranking de Pilotos</span>
+                    </button>
+
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-4">${config.welcomeMsg}</p>
+                        ${config.targets.map(t => `
+                            <button onclick="state.target='${t}'; state.step='style'; render();" class="w-full p-6 bg-white/[0.03] border border-white/5 rounded-3xl text-left font-bold flex justify-between items-center group hover:bg-primary/5 transition-all">
+                                ${t} <i data-lucide="chevron-right" class="w-4 h-4 text-primary group-hover:translate-x-1 transition-all"></i>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+
+            // --- PERFIL USUÁRIO ---
+            else if (state.step === 'userProfile') {
+                html += `
+                <div class="p-8 flex-1 flex flex-col items-center fade-in text-center space-y-6 overflow-y-auto">
+                    <img src="${state.user.photo}" class="w-32 h-32 rounded-[2.5rem] border-4 border-primary shadow-2xl">
+                    <h2 class="text-2xl font-black uppercase text-white">${state.user.name}</h2>
+                    
+                    <div class="w-full bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-black uppercase text-zinc-500">Privacidade</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[8px] font-black uppercase">${state.user.showInRanking ? 'Visível no Ranking' : 'Invisível'}</span>
+                                <label class="switch">
+                                    <input type="checkbox" ${state.user.showInRanking ? 'checked' : ''} onchange="toggleUserRanking()">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="h-[1px] bg-white/5 w-full"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-black uppercase text-zinc-500">Seu Uso</span>
+                            <span class="text-primary font-black text-xl">${state.user.usage || 0}</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full space-y-2">
+                        <p class="text-[10px] font-black text-zinc-500 uppercase mb-4">Escolha sua foto:</p>
+                        <div class="flex justify-center gap-2 overflow-x-auto p-2">
+                            ${AVATAR_LIST.map(img => `
+                                <img src="${img}" onclick="updateUserPhoto('${img}')" class="w-12 h-12 rounded-xl border-2 ${state.user.photo === img ? 'border-primary' : 'border-transparent opacity-50'} cursor-pointer">
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <button onclick="state.step='menu'; render();" class="w-full btn-gold py-5 rounded-2xl font-black text-xs uppercase mt-auto">SALVAR E VOLTAR</button>
+                    <button onclick="state.step='login'; state.user=null; render();" class="text-[10px] font-black text-red-600 uppercase underline">Sair da Conta</button>
+                </div>`;
+            }
+
+            // --- RANKING ---
+            else if (state.step === 'ranking') {
+                const users = getDB().filter(u => u.showInRanking !== false).sort((a,b) => (b.usage || 0) - (a.usage || 0));
+                html += `
+                <div class="p-8 space-y-6 fade-in flex-1 overflow-y-auto">
+                    <h2 class="text-2xl font-black uppercase italic text-primary text-center">RANKING DE ELITE</h2>
+                    <div class="space-y-3">
+                        ${users.map((u, i) => `
+                            <div class="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/10 ${u.name === state.user.name ? 'border-primary/50' : ''}">
+                                <div class="w-6 font-black italic ${i<3?'text-primary':'text-zinc-700'}">#${i+1}</div>
+                                <img src="${u.photo}" class="w-10 h-10 rounded-xl border border-white/10">
+                                <div class="flex-1">
+                                    <p class="text-xs font-black uppercase">${u.name}</p>
+                                    <p class="text-[8px] text-zinc-500 font-bold uppercase">PILOTO</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xs font-black text-primary">${u.usage || 0}</p>
+                                    <p class="text-[7px] text-zinc-600 font-black uppercase">PONTOS</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                        ${users.length === 0 ? `<p class="text-center text-zinc-500 text-[10px] uppercase py-10 font-bold">Ninguém visível no momento.</p>` : ''}
+                    </div>
+                </div>`;
+            }
+
+            // --- ADMIN (PAINEL SUPREMO) ---
+            else if (state.step === 'admin') {
+                const users = getDB();
+                html += `
+                <div class="p-8 space-y-6 fade-in flex-1 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-primary font-black text-xl uppercase">PAINEL SUPREMO</h2>
+                        <label class="switch">
+                            <input type="checkbox" ${config.isOffline ? '' : 'checked'} onchange="toggleAppStatus()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="bg-white/5 rounded-3xl p-5 border border-white/10 space-y-4">
+                        <p class="text-[10px] font-black text-zinc-500 uppercase flex items-center gap-2"><i data-lucide="users"></i> GERENCIAR PILOTOS (${users.length})</p>
+                        <div class="space-y-2 max-h-48 overflow-y-auto pr-2">
+                            ${users.map(u => `
+                                <div class="flex items-center justify-between bg-black/40 p-3 rounded-xl border border-white/5">
+                                    <div class="flex items-center gap-2">
+                                        <img src="${u.photo}" class="w-6 h-6 rounded-lg">
+                                        <p class="text-[10px] font-black uppercase">${u.name}</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs font-black text-primary">${u.usage || 0}</span>
+                                        <button onclick="deleteUser('${u.name}')" class="p-1 text-red-600 hover:bg-red-600/10 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <p class="text-[10px] font-black text-zinc-500 uppercase">EDITOR DE TEXTOS</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="adm_label_user" class="input-dark p-3 rounded-xl text-[10px]" value="${config.labelUser}" placeholder="Label 'Usuário'">
+                            <input id="adm_label_pass" class="input-dark p-3 rounded-xl text-[10px]" value="${config.labelPass}" placeholder="Label 'Senha'">
+                            <input id="adm_label_acc" class="input-dark p-3 rounded-xl text-[10px]" value="${config.labelAccess}" placeholder="Botão Login">
+                            <input id="adm_title_login" class="input-dark p-3 rounded-xl text-[10px]" value="${config.loginTitle}" placeholder="Título App">
+                            <input id="adm_title_app" class="input-dark p-3 rounded-xl text-[10px]" value="${config.appTitle}" placeholder="Header App">
+                            <input id="adm_welcome" class="input-dark p-3 rounded-xl text-[10px]" value="${config.welcomeMsg}" placeholder="Msg de Boas Vindas">
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <p class="text-[10px] font-black text-zinc-500 uppercase">REDES E VISUAL</p>
+                        <input id="adm_bg" class="w-full input-dark p-4 rounded-xl text-[10px]" value="${config.bgUrl}" placeholder="Link Foto de Fundo">
+                        <div class="grid grid-cols-2 gap-2">
+                             <input id="adm_yt" class="input-dark p-3 rounded-xl text-[10px]" value="${config.ytUrl}" placeholder="Link YouTube">
+                             <input id="adm_tt" class="input-dark p-3 rounded-xl text-[10px]" value="${config.ttUrl}" placeholder="Link TikTok">
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            ${['#b8860b', '#dc2626', '#2563eb', '#16a34a'].map(c => `
+                                <button onclick="updateColor('${c}')" class="h-8 rounded-lg border-2 ${config.primaryColor === c ? 'border-white' : 'border-transparent'}" style="background-color: ${c}"></button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <button onclick="saveAdminSettings()" class="w-full btn-gold py-5 rounded-2xl font-black text-xs uppercase">ATUALIZAR TUDO</button>
+                    <button onclick="state.step='menu'; render()" class="w-full text-zinc-600 text-[10px] font-black uppercase text-center block mt-2 underline">Fechar Painel</button>
+                </div>`;
+            }
+
+            else if (state.step === 'viewOwner') {
+                html += `
+                <div class="p-10 flex-1 flex flex-col items-center justify-center fade-in text-center space-y-8">
+                    <img src="${AVATAR_LIST[3]}" class="w-32 h-32 rounded-[2.5rem] border-4 border-primary shadow-2xl">
+                    <h2 class="text-2xl font-black uppercase text-white">LÉO DA HORNET</h2>
+                    <div class="w-full space-y-3">
+                        <button onclick="window.open('${config.ytUrl}')" class="w-full p-5 bg-white/5 rounded-2xl flex items-center justify-center gap-3 border border-white/10 active:scale-95 transition-all">
+                            <i data-lucide="youtube" class="text-red-600"></i> <span class="text-xs font-black uppercase">YouTube Oficial</span>
+                        </button>
+                        <button onclick="window.open('${config.ttUrl}')" class="w-full p-5 bg-white/5 rounded-2xl flex items-center justify-center gap-3 border border-white/10 active:scale-95 transition-all">
+                            <i data-lucide="music-2" class="text-pink-500"></i> <span class="text-xs font-black uppercase">TikTok Piloto</span>
+                        </button>
+                    </div>
+                </div>`;
+            }
+
+            else if (state.step === 'style') {
+                html += `
+                <div class="p-8 space-y-4 fade-in flex-1 flex flex-col">
+                    <div class="grid grid-cols-2 gap-2">
+                        ${config.actors.map(a => `
+                            <button onclick="state.style='${a}'; render();" class="p-4 rounded-xl border text-[10px] font-bold transition-all ${state.style === a ? 'bg-primary border-primary text-white shadow-[0_0_10px_var(--primary-color)]' : 'bg-white/5 border-white/5 text-zinc-600'}">${a}</button>
+                        `).join('')}
+                    </div>
+                    <textarea id="goal_txt" class="w-full input-dark p-6 rounded-3xl h-48 text-sm resize-none mt-4" placeholder="O que deseja falar para ${state.target}?">${state.goal}</textarea>
+                    <button id="btn_ia" onclick="callIA()" class="w-full bg-white text-black py-6 rounded-2xl font-black text-xs uppercase tracking-widest mt-auto shadow-lg active:scale-95 transition-all">DEIXAR NO GRAU</button>
+                </div>`;
+            }
+
+            else if (state.step === 'result') {
+                html += `
+                <div class="p-8 space-y-6 fade-in flex-1">
+                    <div class="bg-primary/10 border border-primary/20 p-6 rounded-3xl"><p class="text-xs text-white italic">"${state.result.critica}"</p></div>
+                    <div class="bg-white/5 border border-white/10 p-8 rounded-[2.5rem] relative">
+                        <p class="text-sm leading-relaxed text-zinc-300">"${state.result.melhor}"</p>
+                        <button onclick="copyTxt('${state.result.melhor.replace(/'/g, "\\'")}')" class="absolute -bottom-4 right-8 bg-primary p-5 rounded-2xl shadow-xl hover:scale-110 active:scale-90 transition-all"><i data-lucide="copy" class="w-5 h-5 text-white"></i></button>
+                    </div>
+                    <button onclick="state.step='menu'; render();" class="w-full py-6 text-zinc-600 text-[10px] font-black uppercase tracking-widest text-center">Tentar Outro</button>
+                </div>`;
+            }
+
+            root.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderOffline() {
+            document.getElementById('app').innerHTML = `
+                <div class="p-10 flex-1 flex flex-col items-center justify-center fade-in text-center">
+                    <i data-lucide="shield-alert" class="w-16 h-16 text-red-600 mb-6"></i>
+                    <h2 class="text-3xl font-black text-white uppercase mb-4 tracking-tighter">APP DESLIGADO</h2>
+                    <p class="text-zinc-500 text-xs font-bold uppercase leading-relaxed">O Mestre Léo da Hornet desligou os motores por agora.</p>
+                    <button onclick="state.step='login'; render()" class="mt-24 text-[9px] font-black text-zinc-800 uppercase underline">Acesso Master</button>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        // --- LÓGICA CORE ---
+
+        function handleLogin() {
+            const u = document.getElementById('l_user').value.trim();
+            const p = document.getElementById('l_pass').value.trim();
+            if (u === "44" && p === "44") {
+                state.user = { name: "Léo da Hornet", role: 'owner', pass: '44', photo: AVATAR_LIST[3], usage: 0, showInRanking: true };
+                state.step = 'menu'; render(); return;
+            }
+            const db = getDB();
+            const found = db.find(x => x.name.toLowerCase() === u.toLowerCase() && x.pass === p);
+            if (found) { state.user = found; state.step = 'menu'; }
+            else { alert("Acesso negado, piloto!"); }
+            render();
+        }
+
+        function handleSignup() {
+            const u = document.getElementById('s_user').value.trim();
+            const p = document.getElementById('s_pass').value.trim();
+            if (!u || !p) { alert("Preencha todos os campos!"); return; }
+            let db = getDB();
+            if (db.some(x => x.name.toLowerCase() === u.toLowerCase())) { alert("Esse nome já está em uso."); return; }
+            db.push({ name: u, pass: p, role: 'user', photo: AVATAR_LIST[0], usage: 0, showInRanking: true });
+            saveDB(db);
+            alert("Cadastro feito! Agora acelera no login."); 
+            state.step = 'login'; render();
+        }
+
+        function toggleUserRanking() {
+            state.user.showInRanking = !state.user.showInRanking;
+            let db = getDB();
+            const idx = db.findIndex(x => x.name === state.user.name);
+            if (idx !== -1) {
+                db[idx].showInRanking = state.user.showInRanking;
+                saveDB(db);
+            }
+            render();
+        }
+
+        function updateUserPhoto(url) {
+            state.user.photo = url;
+            let db = getDB();
+            const idx = db.findIndex(x => x.name === state.user.name);
+            if (idx !== -1) {
+                db[idx].photo = url;
+                saveDB(db);
+            }
+            render();
+        }
+
+        function deleteUser(name) {
+            if(confirm(`Deseja realmente expulsar o piloto ${name}?`)) {
+                let db = getDB().filter(x => x.name !== name);
+                saveDB(db);
+                render();
+            }
+        }
+
+        function toggleAppStatus() {
+            config.isOffline = !config.isOffline;
+            localStorage.setItem(CONFIG_DB, JSON.stringify(config));
+            render();
+        }
+
+        function updateColor(c) {
+            config.primaryColor = c;
+            localStorage.setItem(CONFIG_DB, JSON.stringify(config));
+            render();
+        }
+
+        function saveAdminSettings() {
+            config.labelUser = document.getElementById('adm_label_user').value;
+            config.labelPass = document.getElementById('adm_label_pass').value;
+            config.labelAccess = document.getElementById('adm_label_acc').value;
+            config.loginTitle = document.getElementById('adm_title_login').value;
+            config.appTitle = document.getElementById('adm_title_app').value;
+            config.welcomeMsg = document.getElementById('adm_welcome').value;
+            config.bgUrl = document.getElementById('adm_bg').value;
+            config.ytUrl = document.getElementById('adm_yt').value;
+            config.ttUrl = document.getElementById('adm_tt').value;
+            localStorage.setItem(CONFIG_DB, JSON.stringify(config));
+            alert("SISTEMA ATUALIZADO!"); 
+            state.step = 'menu'; render();
+        }
+
+        async function callIA() {
+            state.goal = document.getElementById('goal_txt').value;
+            if(!state.goal) return;
+            const btn = document.getElementById('btn_ia');
+            btn.innerText = "SINTONIZANDO..."; btn.disabled = true;
+            try {
+                let db = getDB();
+                const idx = db.findIndex(x => x.name === state.user.name);
+                if (idx !== -1) {
+                    db[idx].usage = (db[idx].usage || 0) + 1;
+                    state.user.usage = db[idx].usage;
+                    saveDB(db);
+                }
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: `Persona: ${state.style}. Alvo: ${state.target}. Objetivo: ${state.goal}. JSON: {"critica": "frase mestre", "melhor": "texto final"}` }] }] })
+                });
+                const data = await res.json();
+                state.result = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim());
+                state.step = 'result';
+            } catch(e) { alert("Sinal fraco da IA. Tente denovo."); btn.disabled = false; btn.innerText = "DEIXAR NO GRAU"; }
+            render();
+        }
+
+        function copyTxt(t) {
+            const el = document.createElement('textarea'); el.value = t; document.body.appendChild(el); el.select();
+            document.execCommand('copy'); document.body.removeChild(el); alert("Copiado com sucesso!");
+        }
+
+        function goBack() {
+            const steps = { 
+                'signup': 'login', 
+                'userProfile': 'menu', 
+                'ranking': 'menu', 
+                'viewOwner': 'menu', 
+                'admin': 'menu', 
+                'style': 'menu', 
+                'result': 'style' 
+            };
+            state.step = steps[state.step] || 'login'; render();
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
+
+```
